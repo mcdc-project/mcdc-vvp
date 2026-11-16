@@ -78,6 +78,7 @@ simulation.set_tallies([flux_tally, density_tally])
 # Settings
 simulation.settings.N_particle = 100
 simulation.settings.N_batch = 30
+simulation.settings.tally_reduction_chunks = 2
 
 # Run
 simulation.run()

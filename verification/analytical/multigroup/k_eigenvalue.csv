@@ -1,0 +1,5 @@
+Step Name,Job ID,Workspace,State,Run Time,Elapsed Time,Start Time,Submit Time,End Time,Number Restarts,Params
+inf_shem361_supercritical,8684829,inf_shem361_supercritical,FINISHED,0d:00h:47m:11s,0d:00h:48m:11s,2026-11-12 18:27:46,2026-11-12 18:26:46,2026-11-12 19:14:57,0,
+inf_shem361_subcritical,8684830,inf_shem361_subcritical,FINISHED,0d:00h:43m:09s,0d:00h:44m:09s,2026-11-12 18:27:46,2026-11-12 18:26:46,2026-11-12 19:10:55,0,
+kornreich,8684831,kornreich,FINISHED,0d:00h:14m:04s,0d:00h:15m:04s,2026-11-12 18:27:46,2026-11-12 18:26:46,2026-11-12 18:41:50,0,
+one_group_slab,8684832,one_group_slab,FINISHED,0d:00h:13m:04s,0d:00h:14m:04s,2026-11-12 18:27:46,2026-11-12 18:26:46,2026-11-12 18:40:50,0,
