@@ -22,7 +22,7 @@ def build_model(gamma=False):
     geometry, detector = build_geometry(gamma)
     settings = openmc.Settings()
     settings.run_mode = "fixed source"
-    settings.particles = 10_000_000
+    settings.particles = 1_000_000_000
     settings.batches = 30
     settings.photon_transport = gamma
 

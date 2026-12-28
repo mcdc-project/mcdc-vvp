@@ -48,7 +48,7 @@ def build_model(gamma=False):
     )
     simulation.set_tallies([tof])
 
-    simulation.settings.N_particle = 10_000_000
+    simulation.settings.N_particle = 1_000_000_000
     simulation.settings.N_batch = 30
     simulation.settings.active_bank_buffer = 1_000
     simulation.settings.output_name = "output"
