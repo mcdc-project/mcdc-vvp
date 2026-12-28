@@ -66,6 +66,8 @@ def plot_leakage(
         sharex=True,
         gridspec_kw={"height_ratios": [2.2, 1.0]},
     )
+    if label == "Neutron":
+        ax_spectrum.set_yscale("log")
 
     ax_spectrum.stairs(
         exp,
@@ -116,7 +118,9 @@ def plot_leakage(
             summaries.append(summary)
         else:
             summaries.append(f"{code} no positive bins")
-        # Keep zeros in the spectrum, but leave gaps on the logarithmic C/E axis.
+        # Leave gaps for zero scores on logarithmic axes.
+        if label == "Neutron":
+            calculated = np.where(calculated > 0.0, calculated, np.nan)
         ratio = np.where(positive, ratio, np.nan)
         for ax, values, error in (
             (ax_spectrum, calculated, half_width),
