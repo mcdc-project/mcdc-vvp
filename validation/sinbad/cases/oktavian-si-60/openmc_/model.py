@@ -11,7 +11,7 @@ from benchmark_data import (
     GAMMA_EDGES_MEV,
     INTENSITY,
     MU,
-    NEUTRON_EDGES_MEV,
+    NEUTRON_TOF_EDGES,
     SOURCE_HALF_WIDTH,
     TARGET_THICKNESS,
 )
@@ -33,31 +33,20 @@ def build_model(gamma=False):
         "build/oktavian_source.so", parameters=" ".join(map(str, parameters))
     )
 
-    particle = "photon" if gamma else "neutron"
-    edges = (GAMMA_EDGES_MEV if gamma else NEUTRON_EDGES_MEV) * 1.0e6
-    flux = openmc.Tally(name=f"{particle}_detector_flux_energy")
-    flux.filters = [openmc.CellFilter(detector), openmc.EnergyFilter(edges)]
+    cell = openmc.CellFilter(detector)
+    if gamma:
+        flux = openmc.Tally(name="photon_detector_flux_energy")
+        flux.filters = [
+            cell,
+            openmc.EnergyFilter(GAMMA_EDGES_MEV * 1.0e6),
+            openmc.ParticleFilter(["photon"]),
+        ]
+    else:
+        flux = openmc.Tally(name="neutron_detector_flux_time")
+        flux.filters = [cell, openmc.TimeFilter(NEUTRON_TOF_EDGES)]
+        settings.cutoff = {"time_neutron": NEUTRON_TOF_EDGES[-1]}
     flux.scores = ["flux"]
     flux.estimator = "tracklength"
-
-    if gamma:
-        # Retain low-energy neutrons that can produce secondary photons.
-        flux.filters.append(openmc.ParticleFilter(["photon"]))
-    else:
-        # Match the MC/DC low-energy neutron roulette throughout the sphere.
-        mesh = openmc.RegularMesh()
-        mesh.dimension = (1, 1, 1)
-        mesh.lower_left = (-2000.0, -2000.0, -2000.0)
-        mesh.upper_right = (2000.0, 2000.0, 2000.0)
-        settings.weight_windows = openmc.WeightWindows(
-            mesh=mesh,
-            energy_bounds=[0.0, edges[0]],
-            lower_ww_bounds=[5.0e6],
-            upper_ww_bounds=[1.0e7],
-            survival_ratio=2.0,
-            max_split=10_000_000,
-        )
-        settings.weight_windows_on = True
 
     return openmc.Model(geometry=geometry, settings=settings, tallies=[flux])
 

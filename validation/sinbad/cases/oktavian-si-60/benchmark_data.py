@@ -26,6 +26,10 @@ NEUTRON = NEUTRON[NEUTRON[:, 0] >= 3.0]
 NEUTRON_EDGES_MEV = np.append(NEUTRON[:, 0], NEUTRON[-1, 1])
 GAMMA_EDGES_MEV = np.append(GAMMA[:, 0], GAMMA[-1, 1])
 
+# Raw detector flight times in seconds. The 0.25 ns grid resolves the 3.5 ns
+# response and extends past the slowest experimental bin to allow for smearing.
+NEUTRON_TOF_EDGES = np.linspace(0.0, 500.0e-9, 2001)
+
 
 # ======================================================================================
 # Materials (atomic number densities in atom/b-cm)

@@ -7,7 +7,7 @@ from benchmark_data import (
     ENERGY_MEV,
     INTENSITY,
     MU,
-    NEUTRON_EDGES_MEV,
+    NEUTRON_TOF_EDGES,
     SOURCE_HALF_WIDTH,
     TARGET_THICKNESS,
 )
@@ -37,21 +37,17 @@ def build_model(gamma=False):
             "The OKTAVIAN gamma-leakage case requires neutron-induced photon production."
         )
 
-    flux = mcdc.Tally(
-        name="neutron_detector_flux_energy",
+    # A scattered neutron can contribute to the TOF spectrum even when its
+    # local energy is below the comparison range. Keep those tracks at full weight.
+    tof = mcdc.Tally(
+        name="neutron_detector_flux_time",
         cell=detector,
         particle_type="neutron",
-        energy=NEUTRON_EDGES_MEV * 1.0e6,
+        time=NEUTRON_TOF_EDGES,
         scores=["flux"],
     )
-    simulation.set_tallies([flux])
+    simulation.set_tallies([tof])
 
-    # A unit-weight neutron below the measured range survives with probability
-    # 1e-7 and receives a weight of 1e7 upon survival.
-    simulation.technique.weight_windows(
-        np.array([[1.0e7, 1.0e7, 1.0e7], [0.5, 1.0, 2.0]]),
-        energy=np.array([0.0, NEUTRON_EDGES_MEV[0] * 1.0e6, np.inf]),
-    )
     simulation.settings.N_particle = 10_000_000
     simulation.settings.N_batch = 30
     simulation.settings.active_bank_buffer = 1_000

@@ -10,6 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FormatStrFormatter
 import numpy as np
+from scipy.special import ndtr
 from scipy.stats import t
 
 from benchmark_data import (
@@ -23,6 +24,7 @@ from benchmark_data import (
     NEUTRON_FRONT,
     NEUTRON_BACK,
     NEUTRON_RADIUS,
+    NEUTRON_TOF_EDGES,
 )
 
 benchmark = Path(__file__).resolve().parent
@@ -34,15 +36,19 @@ from util import benchmark_outputs
 # ======================================================================================
 
 
-def read_openmc(statepoint, particle, energy_edges):
+def read_openmc(statepoint, name, expected):
     with h5py.File(statepoint, "r") as output:
-        tally = output["tallies/tally 1"]
-        if tally["name"][()].decode() != f"{particle}_detector_flux_energy":
-            raise ValueError(f"Unexpected detector tally in {statepoint}")
-        energy_filter = tally["filters"][1]
-        edges = output[f"tallies/filters/filter {energy_filter}/bins"][:] * 1.0e-6
-        if edges.shape != energy_edges.shape or not np.allclose(edges, energy_edges):
-            raise ValueError("OpenMC tally grid does not match the experiment")
+        for key, tally in output["tallies"].items():
+            if key.startswith("tally ") and tally["name"][()].decode() == name:
+                break
+        else:
+            if name == "neutron_detector_flux_time":
+                return None
+            raise ValueError(f"Missing {name} in {statepoint}")
+        filter_id = tally["filters"][1]
+        edges = output[f"tallies/filters/filter {filter_id}/bins"][:]
+        if edges.shape != expected.shape or not np.allclose(edges, expected, atol=0.0):
+            raise ValueError(f"Unexpected {name} grid in {statepoint}")
         batches = int(tally["n_realizations"][()])
         total, total_sq = tally["results"][:, 0, :].T
         mean = total / batches
@@ -51,7 +57,15 @@ def read_openmc(statepoint, particle, energy_edges):
 
 
 def plot_leakage(
-    label, energy_edges, exp, exp_sdev, front, back, radius, results, figure
+    label,
+    energy_edges,
+    exp,
+    exp_sdev,
+    front,
+    back,
+    radius,
+    results,
+    figure,
 ):
     # Convert cell-integrated track length to total-equivalent leakage per MeV
     # using the detector volume and the far-field area at its center.
@@ -66,8 +80,12 @@ def plot_leakage(
         sharex=True,
         gridspec_kw={"height_ratios": [2.2, 1.0]},
     )
-    if label == "Neutron":
+    tof = label == "Neutron"
+    if tof:
         ax_spectrum.set_yscale("log")
+        # Leave room below the last step of the broadened high-energy tail.
+        ax_spectrum.use_sticky_edges = False
+        ax_ratio.use_sticky_edges = False
 
     ax_spectrum.stairs(
         exp,
@@ -75,9 +93,7 @@ def plot_leakage(
         baseline=None,
         color="tab:red",
         linewidth=1.25,
-        label=(
-            "Experiment (1σ)" if label == "Neutron" else "Experiment (reported error)"
-        ),
+        label=("Experiment (1σ)" if tof else "Experiment (reported error)"),
     )
     ax_spectrum.stairs(
         exp + exp_sdev,
@@ -99,6 +115,7 @@ def plot_leakage(
         linewidth=0.0,
     )
 
+    interval = "95% CI bound" if tof else "95% CI"
     ratio_exponent = 1
     summaries = []
     for code, (mean, se, batches, color, style) in results.items():
@@ -119,7 +136,7 @@ def plot_leakage(
         else:
             summaries.append(f"{code} no positive bins")
         # Leave gaps for zero scores on logarithmic axes.
-        if label == "Neutron":
+        if tof:
             calculated = np.where(calculated > 0.0, calculated, np.nan)
         ratio = np.where(positive, ratio, np.nan)
         for ax, values, error in (
@@ -133,7 +150,7 @@ def plot_leakage(
                 color=color,
                 linestyle=style,
                 linewidth=1.25,
-                label=f"{code} (95% CI)",
+                label=f"{code} ({interval})",
             )
             ax.stairs(
                 values + error,
@@ -146,19 +163,27 @@ def plot_leakage(
             )
 
     ax_spectrum.set_ylabel("[MeV$^{-1}$ source neutron$^{-1}$]")
-    ax_spectrum.set_title(f"OKTAVIAN Si-60 — {label} leakage")
+    title = f"OKTAVIAN Si-60 — {label} leakage"
+    if tof:
+        title += " from TOF"
+    ax_spectrum.set_title(title)
     ax_spectrum.legend(loc="best", fontsize="x-small")
 
+    precision = "RMS rel. SE upper bound" if tof else "RMS rel. SE"
     ax_ratio.set_title(
-        "Geometric mean C/E (RMS rel. SE)\n" + "    ".join(summaries), fontsize=8
+        f"Geometric mean C/E ({precision})\n" + "    ".join(summaries), fontsize=8
     )
     ax_ratio.axhline(1.0, color="black", linewidth=0.85)
-    ax_ratio.set_yscale("log", base=2)
     ax_ratio.set_ylabel("C/E")
     ax_ratio.set_xlabel(f"{label} energy [MeV]")
-    ax_ratio.set_ylim(2.0**-ratio_exponent, 2.0**ratio_exponent)
-    ax_ratio.set_yticks(2.0 ** np.arange(-ratio_exponent, ratio_exponent + 1))
-    ax_ratio.yaxis.set_major_formatter(FormatStrFormatter("%g"))
+    if not tof or ratio_exponent <= 4:
+        ax_ratio.set_yscale("log", base=2)
+        ax_ratio.set_ylim(2.0**-ratio_exponent, 2.0**ratio_exponent)
+        ax_ratio.set_yticks(2.0 ** np.arange(-ratio_exponent, ratio_exponent + 1))
+        ax_ratio.yaxis.set_major_formatter(FormatStrFormatter("%g"))
+    else:
+        # The broadened peak can have a very small high-energy tail.
+        ax_ratio.set_yscale("log")
     ax_ratio.set_xlim(energy_edges[0], energy_edges[-1])
 
     fig.tight_layout()
@@ -172,36 +197,66 @@ def plot_leakage(
 
 
 def read_mcdc(output_file):
-    # Older MC/DC outputs may cover a wider range than the validation bins.
     with h5py.File(output_file, "r") as output:
-        tally = output["tallies/neutron_detector_flux_energy"]
-        edges = tally["grid/energy"][:] * 1.0e-6
-        start = np.flatnonzero(np.isclose(edges, NEUTRON_EDGES_MEV[0]))
-        if not start.size:
-            raise ValueError("Missing lower boundary of the neutron validation range")
-        first = start[0]
-        last = first + len(NEUTRON_EDGES_MEV) - 1
-        if last >= len(edges) or not np.allclose(
-            edges[first : last + 1], NEUTRON_EDGES_MEV
+        name = "neutron_detector_flux_time"
+        if name not in output["tallies"]:
+            return None
+        tally = output[f"tallies/{name}"]
+        edges = tally["grid/time"][:]
+        if edges.shape != NEUTRON_TOF_EDGES.shape or not np.allclose(
+            edges, NEUTRON_TOF_EDGES, atol=0.0
         ):
-            raise ValueError("MC/DC tally grid does not match the experiment")
-        mean = tally["flux/mean"][:].squeeze()[first:last]
-        se = tally["flux/sdev"][:].squeeze()[first:last]
+            raise ValueError(f"Unexpected TOF grid in {output_file}")
+        mean = tally["flux/mean"][:].squeeze()
+        se = tally["flux/sdev"][:].squeeze()
         batches = int(output["settings/N_batch"][()])
-
     return mean, se, batches, "tab:blue", "-"
 
 
+def tof_response():
+    """Map time-bin integrals to reconstructed energy-bin integrals."""
+    # Use the detector center and the relativistic neutron speed in cm/s.
+    distance = 0.5 * (NEUTRON_FRONT + NEUTRON_BACK)
+    mass = 939.565413  # MeV/c²
+    energy = NEUTRON_EDGES_MEV[::-1]
+    speed = 2.99792458e10 * np.sqrt(energy * (energy + 2 * mass)) / (energy + mass)
+    time_edges = distance / speed
+
+    # Shift each raw time-bin center, then integrate the Gaussian response
+    # between consecutive TOF boundaries. Shorter times mean higher energies.
+    shift = -2.0e-9
+    sigma = 3.5e-9
+    centers = 0.5 * (NEUTRON_TOF_EDGES[1:] + NEUTRON_TOF_EDGES[:-1])
+    cdf = ndtr((time_edges[:, None] - (centers + shift)) / sigma)
+    return np.diff(cdf, axis=0)[::-1]
+
+
 def process_neutron(output_file, statepoint, comparison_dir):
-    results = {}
+    tallies = {}
     if output_file is not None:
-        results["MC/DC"] = read_mcdc(output_file)
+        tallies["MC/DC"] = read_mcdc(output_file)
     if statepoint is not None:
-        results["OpenMC"] = read_openmc(statepoint, "neutron", NEUTRON_EDGES_MEV)
+        tallies["OpenMC"] = read_openmc(
+            statepoint, "neutron_detector_flux_time", NEUTRON_TOF_EDGES
+        )
+
+    response = tof_response()
+    results = {}
+    for code, tally in tallies.items():
+        if tally is None:
+            print(f"Skipping {code} neutron leakage: rerun with the TOF tally.")
+            continue
+        mean, se, batches, color, style = tally
+        # Neither output stores time-bin covariances. The weighted sum of
+        # standard errors bounds the SE for any correlation between bins.
+        results[code] = (response @ mean, response @ se, batches, color, style)
+    if not results:
+        return
 
     # Convert the reported leakage per unit lethargy to leakage per MeV.
     conversion = np.diff(np.log(NEUTRON_EDGES_MEV)) / np.diff(NEUTRON_EDGES_MEV)
-    figure = (output_file or statepoint).parent / "neutron_leakage.png"
+    source = output_file if "MC/DC" in results else statepoint
+    figure = source.parent / "neutron_leakage.png"
     if comparison_dir:
         figure = comparison_dir / f"{benchmark.name}_neutron_leakage.png"
 
@@ -225,7 +280,11 @@ def process_neutron(output_file, statepoint, comparison_dir):
 
 def process_gamma(statepoint, comparison_dir):
     # The measured gamma spectrum is already per MeV.
-    results = {"OpenMC": read_openmc(statepoint, "photon", GAMMA_EDGES_MEV)}
+    results = {
+        "OpenMC": read_openmc(
+            statepoint, "photon_detector_flux_energy", GAMMA_EDGES_MEV * 1.0e6
+        )
+    }
     figure = statepoint.parent.parent / "gamma_leakage.png"
     if comparison_dir:
         figure = comparison_dir / f"{benchmark.name}_gamma_leakage.png"
