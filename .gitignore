@@ -23,6 +23,7 @@ tallies.out
 summary.h5
 mgxs.h5
 *.xml
+*out
 
 # Generated plots
 *.png
