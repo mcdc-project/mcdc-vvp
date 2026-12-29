@@ -81,7 +81,10 @@ def build_model(particles):
     settings.energy_mode = "multi-group"
     settings.batches = 30
     settings.particles = particles
-    settings.cutoff = {"time_neutron": TIME[-1]}
+    # Match the basic MC/DC input's implicit capture without weight roulette.
+    # OpenMC requires a positive cutoff, so use the smallest normal float.
+    settings.survival_biasing = True
+    settings.cutoff = {"time_neutron": TIME[-1], "weight": np.finfo(float).tiny}
     settings.create_fission_neutrons = True
     settings.source = openmc.IndependentSource(
         space=openmc.stats.Box((0, 0, 0), (10, 10, 10)),

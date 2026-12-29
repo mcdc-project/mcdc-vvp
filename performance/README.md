@@ -5,24 +5,24 @@ To launch it from the repository root, enable `"performance"` in `configs/launch
 
 ## Cases and methods
 
-MC/DC methods share a model in `cases/<case>/model.py`.
-Each method has its own `<method>/input.py` that builds the model and selects the transport techniques.
-For example, `kobayashi-detector` provides `analog` and `implicit_capture`.
+Each case defines its basic set of transport techniques in `cases/<case>/basic/input.py`.
+Choose the techniques appropriate for that benchmark and use the same set in the comparison codes.
+Additional MC/DC methods share `cases/<case>/model.py` and select their techniques in separate `<method>/input.py` files.
+
+For example, `kobayashi-detector` uses implicit capture in `basic`.
+OpenMC uses survival biasing with a negligible weight cutoff to match MC/DC's treatment of low-weight particles.
 
 OpenMC cases use `openmc/input.py` and require the OpenMC Python package and an MPI-enabled `openmc` executable on the compute nodes.
 The runner builds the OpenMC model once per job, runs one thread per MPI rank, and converts the final statepoint to the common performance output format.
 The `mcnp/` and `geant4/` directories are reserved for future models.
 
 In [task.yaml](task.yaml), set the baseline particles per batch for one node under each method and platform.
-For example, the following provisional counts enable three methods on Dane and two on Tuolumne.
+For example, the following provisional counts enable `basic` on both platforms and OpenMC on Dane.
 
 ```yaml
 kobayashi-detector:
   N_particle_base:
-    analog:
-      dane: 30_000_000
-      tuolumne: 30_000_000
-    implicit_capture:
+    basic:
       dane: 30_000_000
       tuolumne: 30_000_000
     openmc:

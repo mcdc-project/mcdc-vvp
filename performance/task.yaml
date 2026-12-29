@@ -9,6 +9,7 @@
 #     kobayashi-detector  ->  performance/cases/kobayashi-detector/
 #
 # N_particle_base maps each method directory to its platform baselines.
+# Each case defines its reference MC/DC techniques in basic/input.py.
 # A baseline is the number of particles per batch on one node at multiplier 1.
 # Only methods with a baseline for the selected platform run. Use local for
 # single-process runs. Dane uses CPUs and Tuolumne uses GPUs.
@@ -27,13 +28,7 @@
 
 kobayashi-detector:
   N_particle_base:
-    analog:
-      # Calibration: Dane, MC/DC v0.16.2, 2026-12-17 (placeholder)
-      dane: 30_000_000
-      # Calibration: Tuolumne, MC/DC v0.16.2, pending (placeholder)
-      tuolumne: 30_000_000
-
-    implicit_capture:
+    basic:
       # Calibration: Dane, MC/DC v0.16.2, pending (placeholder)
       dane: 30_000_000
       # Calibration: Tuolumne, MC/DC v0.16.2, pending (placeholder)
