@@ -86,8 +86,9 @@ if args.method == "openmc":
     if args.target != "cpu":
         parser.error("The OpenMC benchmark requires a CPU target.")
     ranks = task["N_node"] * resources["ranks_per_node"]
-    command.extend([f"--launcher={args.launcher}", f"--ranks={ranks}"])
-    env["OMP_NUM_THREADS"] = "1"
+    command.append(f"--ranks={ranks}")
+    if args.launcher:
+        command.append(f"--launcher={args.launcher}")
 else:
     launcher = [] if args.platform is None else shlex.split(args.launcher)
     command = [

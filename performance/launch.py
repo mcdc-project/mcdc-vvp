@@ -125,8 +125,10 @@ for task in tasks:
     if not run_local:
         walltime = get_case_walltime(task, platform, args.walltime)
         case_walltimes[task["name"]] = walltime
+        # OpenMC builds its own srun command from the allocated rank count.
+        if task["method"] != "openmc" or scheduler != "slurm":
+            run["cmd"] += ' --launcher "$(LAUNCHER)"'
         run.update(
-            cmd=command + ' --launcher "$(LAUNCHER)"',
             walltime=walltime,
             **maestro_resources(platform, resources, task["N_node"]),
         )

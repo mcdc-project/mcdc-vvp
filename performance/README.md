@@ -17,16 +17,16 @@ The runner builds the OpenMC model once per job, runs one thread per MPI rank, a
 The `mcnp/` and `geant4/` directories are reserved for future models.
 
 In [task.yaml](task.yaml), set the baseline particles per batch for one node under each method and platform.
-For example, the following provisional counts enable `basic` on both platforms and OpenMC on Dane.
+For example, the following counts enable `basic` on both platforms and OpenMC on Dane.
 
 ```yaml
 kobayashi-detector:
   N_particle_base:
     basic:
       dane: 30_000_000
-      tuolumne: 30_000_000
+      tuolumne: 57_500_000
     openmc:
-      dane: 30_000_000
+      dane: 160_000_000
 ```
 
 The launcher skips methods without an entry for the selected platform.
@@ -50,6 +50,17 @@ Each method stores files in `cases/<case>/<method>/outputs/<platform>/`.
 
 After the jobs finish, run `python process.py` to compare available outputs matching `task.yaml` across methods, platforms, and targets.
 Find `records.csv` and the scaling plots in `results/kobayashi-detector/`.
+
+## Interactive OpenMC calibration
+
+Inside a one-node Dane allocation, run this command from the case's `openmc/` directory.
+
+```bash
+python input.py --N_particle 10000000 --N_batch 2 --ranks 112
+```
+
+The script writes the model, runs `srun -n 112 openmc` with one thread per rank, and converts the statepoint to `output.h5`.
+For production runs, the suite calculates the total rank count from the node count and the same ranks per node used by MC/DC.
 
 ## Local run
 

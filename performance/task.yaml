@@ -29,11 +29,8 @@
 kobayashi-detector:
   N_particle_base:
     basic:
-      # Calibration: Dane, MC/DC v0.16.2, pending (placeholder)
-      dane: 30_000_000
-      # Calibration: Tuolumne, MC/DC v0.16.2, pending (placeholder)
-      tuolumne: 30_000_000
+      dane: 30_000_000 # Calibration: v0.16.2
+      tuolumne: 57_500_000 # Calibration: v0.16.2
 
     openmc:
-      # Calibration: Dane, OpenMC, pending (placeholder)
-      dane: 30_000_000
+      dane: 160_000_000 # Calibration: v0.16.0 dev-fb9414f

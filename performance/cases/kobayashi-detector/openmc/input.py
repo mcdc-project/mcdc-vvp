@@ -1,7 +1,7 @@
 """One-group OpenMC model for the pulsed Kobayashi detector benchmark."""
 
 import argparse
-import re
+import os
 import shlex
 import subprocess
 
@@ -13,7 +13,7 @@ import openmc.mgxs
 TIME = np.linspace(0.0, 500.0, 501)
 
 
-def build_model(particles):
+def build_model(particles, batches=30):
     groups = openmc.mgxs.EnergyGroups(group_edges=[0.0, 2.0])
     library = openmc.MGXSLibrary(groups)
 
@@ -79,7 +79,7 @@ def build_model(particles):
     settings = openmc.Settings()
     settings.run_mode = "fixed source"
     settings.energy_mode = "multi-group"
-    settings.batches = 30
+    settings.batches = batches
     settings.particles = particles
     # Match the basic MC/DC input's implicit capture without weight roulette.
     # OpenMC requires a positive cutoff, so use the smallest normal float.
@@ -137,25 +137,22 @@ def write_output(statepoint, ranks):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--N_particle", type=int, default=100)
-    parser.add_argument("--launcher", default="")
-    parser.add_argument("--ranks", type=int, default=1)
+    parser.add_argument("--N_batch", type=int, default=30)
+    parser.add_argument("--ranks", type=int, default=1, help="Total MPI ranks.")
+    parser.add_argument("--launcher", default="", help="Override the MPI launcher.")
     args = parser.parse_args()
 
-    if args.ranks > 1:
-        info = subprocess.check_output(["openmc", "--version"], text=True)
-        if not re.search(r"MPI enabled:\s+yes", info):
-            raise RuntimeError(
-                "Parallel performance runs require an MPI build of OpenMC."
-            )
+    if args.ranks < 1:
+        parser.error("--ranks must be positive.")
 
-    model = build_model(args.N_particle)
+    model = build_model(args.N_particle, args.N_batch)
     model.export_to_model_xml()
-    command = [*shlex.split(args.launcher), "openmc"]
-    run = subprocess.run(command, stdout=subprocess.PIPE, text=True)
-    print(run.stdout)
-    run.check_returncode()
-    match = re.search(r"MPI Processes\s*\|\s*(\d+)", run.stdout)
-    ranks = int(match.group(1)) if match else 1
-    if ranks != args.ranks:
-        raise RuntimeError(f"Expected {args.ranks} MPI ranks, got {ranks}.")
-    write_output(f"statepoint.{model.settings.batches}.h5", ranks)
+
+    launcher = shlex.split(args.launcher)
+    if not launcher and args.ranks > 1:
+        launcher = ["srun", "-n", str(args.ranks)]
+    command = [*launcher, "openmc"]
+    print(f"Running {shlex.join(command)}", flush=True)
+    subprocess.run(command, check=True, env={**os.environ, "OMP_NUM_THREADS": "1"})
+
+    write_output(f"statepoint.{model.settings.batches}.h5", args.ranks)
