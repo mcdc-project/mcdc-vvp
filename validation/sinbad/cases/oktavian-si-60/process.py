@@ -114,7 +114,6 @@ def plot_leakage(
         linewidth=0.0,
     )
 
-    interval = "95% CI bound" if tof else "95% CI"
     ratio_exponent = 1
     summaries = []
     for code, (mean, se, batches, color, style) in results.items():
@@ -130,10 +129,7 @@ def plot_leakage(
             max_log_ratio = np.max(np.abs(np.log2(ratio[included])))
             ratio_exponent = max(ratio_exponent, int(np.ceil(max_log_ratio)))
 
-            summary = f"{code} {geometric_mean:.3f} ({rms_relative_se:.2%})"
-            if not np.all(included):
-                summary += f" [{included.sum()}/{ratio.size} bins]"
-            summaries.append(summary)
+            summaries.append(f"{code} {geometric_mean:.3f} ({rms_relative_se:.2%})")
         else:
             summaries.append(f"{code} no positive bins")
         # Leave gaps for zero scores on logarithmic axes.
@@ -151,7 +147,7 @@ def plot_leakage(
                 color=color,
                 linestyle=style,
                 linewidth=1.25,
-                label=f"{code} ({interval})",
+                label=f"{code} (95% CI)",
             )
             ax.stairs(
                 values + error,
@@ -179,9 +175,8 @@ def plot_leakage(
     ax_spectrum.set_title(title)
     ax_spectrum.legend(loc="best", fontsize="x-small")
 
-    precision = "RMS rel. SE upper bound" if tof else "RMS rel. SE"
     ax_ratio.set_title(
-        f"Geometric mean C/E ({precision})\n" + "    ".join(summaries), fontsize=8
+        "Geometric mean C/E (RMS rel. SE)    " + "    ".join(summaries), fontsize=8
     )
     ax_ratio.axhline(1.0, color="black", linewidth=0.85)
     ax_ratio.set_ylabel("C/E")
