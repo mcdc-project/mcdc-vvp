@@ -6,7 +6,7 @@
 #
 # Each top-level key corresponds to a case directory under this suite, for example:
 #
-#     kobayashi-detector  ->  parallel/cases/kobayashi-detector/
+#     kobayashi-detector  ->  performance/cases/kobayashi-detector/
 #
 # Parameters
 # ----------

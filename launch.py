@@ -24,8 +24,6 @@ from configs.launch_config import SUITES
 
 if not SUITES:
     parser.error("No suites are enabled in the launch configuration.")
-if args.target == "gpu" and "performance/serial" in SUITES:
-    parser.error("The serial performance suite requires --target cpu.")
 
 
 # ======================================================================================

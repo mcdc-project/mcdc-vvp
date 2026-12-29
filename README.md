@@ -13,7 +13,7 @@ The MC/DC documentation describes the VVP suites and how to run campaigns or con
 ## Quick local example
 
 Without `--platform`, VVP runs each task locally in one CPU process, ignores `N_node` and `walltime`, and keeps the configured particle counts.
-For parallel performance, it runs only the single-node cases.
+For the [performance suite](performance/README.md), it runs only the single-node cases.
 
 Start in this repository root with an MC/DC environment and the [campaign dependencies](https://mcdc.readthedocs.io/en/dev/project/vvp/campaigns/setup.html) installed.
 
@@ -94,6 +94,5 @@ python launch.py --platform dane
 ```
 
 The default target is `cpu`, with one MPI rank per CPU core for scheduled parallel jobs.
-Use `python launch.py --platform tuolumne --target gpu` to run verification, validation, or parallel performance with one rank per GPU on every allocated node.
-Serial performance requires `--target cpu`.
+Use `python launch.py --platform tuolumne --target gpu` to run verification, validation, or performance with one rank per GPU on every allocated node.
 For scheduled jobs, the task settings determine the workload, node count, and walltime.

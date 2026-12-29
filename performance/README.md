@@ -1,11 +1,11 @@
-# Parallel Performance
+# Performance
 
 This suite measures how Numba performance changes with workload and node count on CPU and GPU platforms.
-See the [parallel performance guide](https://mcdc.readthedocs.io/en/dev/project/vvp/performance/parallel.html) for platform-specific baselines, cross-platform comparisons, and scaling plots.
+To launch it from the repository root, enable `"performance"` in `configs/launch_config.py`.
 
 ## Quick run on a platform
 
-Run the commands from this suite directory on a [configured platform](../../README.md#quick-run-on-a-platform).
+Run the commands from this suite directory on a [configured platform](../README.md#quick-run-on-a-platform).
 Launching here runs only this suite, regardless of the top-level `SUITES` list.
 
 Preview a one- and two-node CPU study on Dane using the baseline and walltimes in [task.yaml](task.yaml).

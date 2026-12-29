@@ -5,6 +5,5 @@ SUITES = [
     # "verification/analytical/multigroup/k_eigenvalue",
     # "verification/code_to_code/multigroup/fixed_source",
     # "validation/sinbad",
-    # "performance/serial",
-    # "performance/parallel",
+    # "performance",
 ]
