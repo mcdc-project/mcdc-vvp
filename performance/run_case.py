@@ -33,7 +33,7 @@ parser.add_argument("--nodes", type=int, required=True)
 parser.add_argument("--multiplier", type=int, required=True)
 parser.add_argument("--N_particle_base", type=int, required=True)
 parser.add_argument("--launcher", default="")
-args, _ = parse_launch_args(parser)
+args, resources = parse_launch_args(parser)
 platform_name = args.platform or "local"
 
 
@@ -80,15 +80,22 @@ env["NUMBA_CACHE_DIR"] = str(work_dir / "__numba_cache__")
 # Run the scaling task
 # ======================================================================================
 
-launcher = [] if args.platform is None else shlex.split(args.launcher)
-command = [
-    *launcher,
-    sys.executable,
-    str(input_file),
-    *mcdc_flags(args.target, caching=False),
-    f"--N_particle={task['N_particle']}",
-    "--no-progress_bar",
-]
+command = [sys.executable, str(input_file), f"--N_particle={task['N_particle']}"]
+if args.method == "openmc":
+    # Generate the model once, then apply the MPI launcher to the OpenMC executable.
+    if args.target != "cpu":
+        parser.error("The OpenMC benchmark requires a CPU target.")
+    ranks = task["N_node"] * resources["ranks_per_node"]
+    command.extend([f"--launcher={args.launcher}", f"--ranks={ranks}"])
+    env["OMP_NUM_THREADS"] = "1"
+else:
+    launcher = [] if args.platform is None else shlex.split(args.launcher)
+    command = [
+        *launcher,
+        *command,
+        *mcdc_flags(args.target, caching=False),
+        "--no-progress_bar",
+    ]
 print("=" * 80)
 print(f"Task                : {task['name']}")
 print(f"Platform / target   : {platform_name} / {args.target}")

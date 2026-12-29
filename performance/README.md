@@ -1,26 +1,32 @@
 # Performance
 
-This suite measures how Numba performance changes with workload and node count on CPU and GPU platforms.
+This suite compares MC/DC and OpenMC performance across workloads and node counts.
 To launch it from the repository root, enable `"performance"` in `configs/launch_config.py`.
 
 ## Cases and methods
 
-Each case shares an MC/DC model in `cases/<case>/model.py`.
+MC/DC methods share a model in `cases/<case>/model.py`.
 Each method has its own `<method>/input.py` that builds the model and selects the transport techniques.
 For example, `kobayashi-detector` provides `analog` and `implicit_capture`.
-The `openmc/`, `mcnp/`, and `geant4/` directories are reserved for future comparison models.
+
+OpenMC cases use `openmc/input.py` and require the OpenMC Python package and an MPI-enabled `openmc` executable on the compute nodes.
+The runner builds the OpenMC model once per job, runs one thread per MPI rank, and converts the final statepoint to the common performance output format.
+The `mcnp/` and `geant4/` directories are reserved for future models.
 
 In [task.yaml](task.yaml), set the baseline particles per batch for one node under each method and platform.
-For example, these illustrative counts enable both methods on Dane and only analog on Tuolumne.
+For example, the following provisional counts enable three methods on Dane and two on Tuolumne.
 
 ```yaml
 kobayashi-detector:
   N_particle_base:
     analog:
       dane: 30_000_000
-      tuolumne: 60_000_000
+      tuolumne: 30_000_000
     implicit_capture:
-      dane: 15_000_000
+      dane: 30_000_000
+      tuolumne: 30_000_000
+    openmc:
+      dane: 30_000_000
 ```
 
 The launcher skips methods without an entry for the selected platform.
@@ -39,7 +45,7 @@ python launch.py --platform dane --N_node_max 2
 
 Each method runs five workloads per node count at 1, 2, 4, 8, and 16 times the baseline particles per node.
 The command submits up to 10 jobs per enabled method.
-After configuring a Tuolumne baseline, use `python launch.py --platform tuolumne --N_node_max 2` for a GPU study.
+Use `python launch.py --platform tuolumne --N_node_max 2` for a GPU study.
 Each method stores files in `cases/<case>/<method>/outputs/<platform>/`.
 
 After the jobs finish, run `python process.py` to compare available outputs matching `task.yaml` across methods, platforms, and targets.
