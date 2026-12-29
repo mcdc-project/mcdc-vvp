@@ -7,9 +7,9 @@ suite_dir = Path(__file__).resolve().parent
 cases_dir = suite_dir / "cases"
 
 # Remove simulation outputs while preserving case inputs and shared data.
-for output_file in cases_dir.glob("*/output*.h5"):
+for output_file in cases_dir.glob("*/*/output*.h5"):
     output_file.unlink()
-for outputs_dir in cases_dir.glob("*/outputs"):
+for outputs_dir in cases_dir.glob("*/*/outputs"):
     if outputs_dir.is_dir():
         shutil.rmtree(outputs_dir)
 

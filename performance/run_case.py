@@ -15,7 +15,7 @@ if str(REPO_DIR) not in sys.path:
 
 from util import (
     performance_task,
-    case_directory,
+    method_directory,
     output_name,
     output_directory,
     task_output_complete,
@@ -28,6 +28,7 @@ from configs.util import parse_launch_args, mcdc_flags
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--name", required=True)
+parser.add_argument("--method", required=True)
 parser.add_argument("--nodes", type=int, required=True)
 parser.add_argument("--multiplier", type=int, required=True)
 parser.add_argument("--N_particle_base", type=int, required=True)
@@ -43,13 +44,13 @@ platform_name = args.platform or "local"
 suite_dir = Path(__file__).resolve().parent
 task = performance_task(
     args.name,
+    args.method,
     args.N_particle_base,
     args.nodes,
     args.multiplier,
     platform_name,
 )
-case_dir = case_directory(suite_dir, task)
-input_file = case_dir / "input.py"
+input_file = method_directory(suite_dir, task) / "input.py"
 output = output_name(task, args.target)
 output_dir = output_directory(suite_dir, task)
 

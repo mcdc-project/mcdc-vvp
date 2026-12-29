@@ -18,7 +18,7 @@ python cases/c5g7-4phase/reference.py
 python launch.py --platform dane
 ```
 
-To run on GPUs instead, use `python launch.py --platform tuolumne --target gpu`.
+To run on GPUs, use `python launch.py --platform tuolumne`.
 Move existing case outputs aside before switching targets.
 
 After the study finishes, run `python process.py` to write plots and animations under `results/`.

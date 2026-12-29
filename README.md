@@ -93,6 +93,9 @@ From the repository root, launch with your platform name (shown here for Dane).
 python launch.py --platform dane
 ```
 
-The default target is `cpu`, with one MPI rank per CPU core for scheduled parallel jobs.
-Use `python launch.py --platform tuolumne --target gpu` to run verification, validation, or performance with one rank per GPU on every allocated node.
+Verification, validation, and performance use the same platform settings.
+Dane runs on CPUs with 112 MPI ranks per node.
+Use `python launch.py --platform tuolumne` for GPUs with four MPI ranks per node, one per GPU.
+An explicit `--target` must match the platform's configured target.
+On platforms without a fixed target, such as Lassen, the default is CPU and `--target gpu` selects GPUs.
 For scheduled jobs, the task settings determine the workload, node count, and walltime.

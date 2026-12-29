@@ -27,7 +27,7 @@ from configs.util import (
 from util import (
     NODE_COUNTS,
     performance_tasks,
-    case_directory,
+    method_directory,
     task_output_complete,
 )
 
@@ -80,12 +80,16 @@ if not task_config:
 resolve_task_resources(
     task_config, platform, args.N_node_max, default_nodes=NODE_COUNTS[-1]
 )
-if not run_local:
-    batch = get_batch_config(args.platform)
 
 # Expand the scaling study
-args.N_node_max = max(settings["N_node"] for settings in task_config.values())
-tasks = performance_tasks(task_config, args.N_node_max, platform_name)
+tasks = performance_tasks(task_config, platform=platform_name)
+if not tasks:
+    print(f"No performance tasks configured for {platform_name}.")
+    raise SystemExit(0)
+
+args.N_node_max = max(task["N_node"] for task in tasks)
+if not run_local:
+    batch = get_batch_config(args.platform)
 
 
 # ======================================================================================
@@ -100,8 +104,7 @@ scheduler = "local" if run_local else platform["scheduler"]
 platform_arg = "" if run_local else f"--platform {args.platform} "
 
 for task in tasks:
-    case_dir = case_directory(suite_dir, task)
-    input_file = case_dir / "input.py"
+    input_file = method_directory(suite_dir, task) / "input.py"
     if not input_file.is_file():
         raise FileNotFoundError(f"Performance input not found: {input_file}")
     if task_output_complete(suite_dir, task, args.target):
@@ -112,6 +115,7 @@ for task in tasks:
     command = (
         f"{shlex.quote(sys.executable)} {shlex.quote(str(run_case))} "
         f"--name {shlex.quote(task['case'])} "
+        f"--method {shlex.quote(task['method'])} "
         f"{platform_arg}--target {args.target} "
         f"--nodes {task['N_node']} "
         f"--multiplier {task['workload_multiplier']} "
@@ -130,7 +134,7 @@ for task in tasks:
         {
             "name": task["name"],
             "description": (
-                f"{task['case']}: {task['N_node']} nodes, "
+                f"{task['case']} ({task['method']}): {task['N_node']} nodes, "
                 f"workload multiplier {task['workload_multiplier']}"
             ),
             "run": run,
@@ -197,7 +201,7 @@ launch_config = {
     "N_node_max": args.N_node_max,
     "cpu_cores_per_node": 1 if run_local else platform["cpu_cores_per_node"],
     **resources,
-    "output_layout": 3,
+    "output_layout": 4,
     "walltime": None if run_local else args.walltime,
     "task_walltimes": case_walltimes,
 }

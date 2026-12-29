@@ -8,14 +8,6 @@ import numpy as np
 # ======================================================================================
 
 
-def output_directories(suite_dir, tasks):
-    """Visit each platform with outputs for a configured case."""
-    for case, settings in tasks.items():
-        outputs = suite_dir / "cases" / case / "outputs"
-        for directory in sorted(outputs.glob("*/")):
-            yield case, settings, directory
-
-
 def output_complete(output_file):
     """Check for an existing output and reject files lacking required tally results."""
     if not output_file.is_file():

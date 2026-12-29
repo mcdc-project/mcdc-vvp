@@ -34,7 +34,7 @@ For example, request one node and 30 minutes with `N_node: 1` and `walltime: 0.5
 python launch.py --platform dane
 ```
 
-To run on GPUs instead, use `python launch.py --platform tuolumne --target gpu`.
+To run on GPUs, use `python launch.py --platform tuolumne`.
 The launcher skips completed cases. Move existing case outputs aside before rerunning on a different platform or target.
 
 See [Verification Workflows](https://mcdc.readthedocs.io/en/dev/project/vvp/campaigns/verification.html) for more launch and processing options.

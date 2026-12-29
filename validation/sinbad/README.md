@@ -19,7 +19,7 @@ To process and collect all suites instead, run `python process.py` from the repo
 
 ## Optional runs
 
-- **Cluster** — For a [configured platform](../../README.md#quick-run-on-a-platform), add `N_node` and `walltime` (hours) to each case. Run `python launch.py --platform <name>` and append `--target gpu` for GPUs. Move existing outputs aside before switching platforms or targets.
+- **Cluster** — For a [configured platform](../../README.md#quick-run-on-a-platform), add `N_node` and `walltime` (hours) to each case. Run `python launch.py --platform dane` for CPUs or `python launch.py --platform tuolumne` for GPUs. Move existing outputs aside before switching platforms or targets.
 - **OpenMC** — Install OpenMC with its development files, CMake 3.22 or newer, and a C++17 compiler. Set `OPENMC_CROSS_SECTIONS` to your library’s `cross_sections.xml`. Run `python input.py && openmc` from the case’s `openmc_/` directory.
 
 ## Local example

@@ -1,7 +1,8 @@
 """Shared definitions for parallel-performance tasks."""
 
-from pathlib import Path
 import sys
+from itertools import product
+from pathlib import Path
 
 import h5py
 
@@ -15,6 +16,7 @@ from configs.util import platform_resources
 
 NODE_COUNTS = (1, 2, 4, 8, 16, 32, 64, 128)
 WORKLOAD_MULTIPLIERS = (1, 2, 4, 8, 16)
+DEFAULT_WALLTIMES = {m: 1.5 * m for m in WORKLOAD_MULTIPLIERS}
 
 
 # ======================================================================================
@@ -22,51 +24,65 @@ WORKLOAD_MULTIPLIERS = (1, 2, 4, 8, 16)
 # ======================================================================================
 
 
-def performance_tasks(config, N_node_max=128, platform="dane"):
-    """Expand task.yaml into the node/workload matrix."""
-    local = platform == "local"
-
+def performance_tasks(config, N_node_max=NODE_COUNTS[-1], platform=None):
+    """Expand one platform for launch or all configured platforms for processing."""
     tasks = []
     for case_name, settings in config.items():
         if Path(case_name).name != case_name or case_name in ("", ".", ".."):
             raise ValueError(f"Case must be a simple directory name: {case_name!r}.")
+        limit = min(settings.get("N_node", N_node_max), N_node_max)
+        nodes = [n for n in NODE_COUNTS if n <= limit]
+        walltimes = settings.get("walltime", DEFAULT_WALLTIMES)
 
-        # A case can use one particle count or a separate baseline per platform.
-        N_particle_base = settings["N_particle_base"]
-        if isinstance(N_particle_base, dict):
-            N_particle_base = N_particle_base[platform]
-
-        # Run every workload at each power of two up to the case and study limits.
-        case_limit = min(settings.get("N_node", N_node_max), N_node_max)
-        if local:
-            case_limit = 1
-        for N_node in NODE_COUNTS:
-            if N_node > case_limit:
-                break
-            for multiplier in WORKLOAD_MULTIPLIERS:
-                task = performance_task(
-                    case_name, N_particle_base, N_node, multiplier, platform
+        for method, baselines in settings["N_particle_base"].items():
+            if (
+                not isinstance(method, str)
+                or Path(method).name != method
+                or method in ("", ".", "..")
+            ):
+                raise ValueError(f"{case_name}: invalid method name {method!r}.")
+            if not isinstance(baselines, dict):
+                raise ValueError(
+                    f"{case_name}/{method}: expected baselines by platform."
                 )
-                task["walltime"] = None if local else settings["walltime"][multiplier]
-                task["comparison"] = settings.get("comparison", case_name)
-                task["method"] = settings.get("method", "Numba")
-                tasks.append(task)
+
+            for machine, baseline in baselines.items():
+                if platform is not None and machine != platform:
+                    continue
+                if type(baseline) is not int or baseline <= 0:
+                    raise ValueError(
+                        f"{case_name}/{method}/{machine}: expected a positive particle count."
+                    )
+                counts = [1] if machine == "local" else nodes
+                for N_node, multiplier in product(counts, WORKLOAD_MULTIPLIERS):
+                    task = performance_task(
+                        case_name, method, baseline, N_node, multiplier, machine
+                    )
+                    task["walltime"] = (
+                        None if machine == "local" else walltimes[multiplier]
+                    )
+                    task["comparison"] = settings.get("comparison", case_name)
+                    tasks.append(task)
     return tasks
 
 
-def performance_task(case_name, N_particle_base, N_node, multiplier, platform="dane"):
+def performance_task(case_name, method, N_particle_base, N_node, multiplier, platform):
     """Create one task dictionary for a performance matrix point."""
     if platform == "local":
         N_node = 1
     return {
         "case": case_name,
+        "method": method,
         "platform": platform,
         "N_particle_base": N_particle_base,
         "N_node": N_node,
         "workload_multiplier": multiplier,
         "N_particle": N_particle_base * N_node * multiplier,
         "total_multiplier": N_node * multiplier,
-        "name": f"{case_name.replace('-', '_')}_{platform}_n{N_node:03d}_m{multiplier:02d}",
+        "name": (
+            f"{case_name.replace('-', '_')}__{method}_{platform}"
+            f"_n{N_node:03d}_m{multiplier:02d}"
+        ),
     }
 
 
@@ -100,14 +116,14 @@ def task_output_complete(suite_directory, task, target="cpu"):
 
 
 # Case and output paths
-def case_directory(suite_directory, task):
-    """Return the case directory shared by all its matrix points."""
-    return Path(suite_directory) / "cases" / task["case"]
+def method_directory(suite_directory, task):
+    """Return the input directory for one method of a benchmark."""
+    return Path(suite_directory) / "cases" / task["case"] / task["method"]
 
 
 def output_directory(suite_directory, task):
     """Keep each platform's results separate from inputs and other platforms."""
-    return case_directory(suite_directory, task) / "outputs" / task["platform"]
+    return method_directory(suite_directory, task) / "outputs" / task["platform"]
 
 
 def output_name(task, target):

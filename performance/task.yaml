@@ -8,43 +8,24 @@
 #
 #     kobayashi-detector  ->  performance/cases/kobayashi-detector/
 #
-# Parameters
-# ----------
-# N_particle_base : int or mapping
-#     Baseline particles per batch on one node, shared or set by platform.
-#     Each job multiplies this baseline by its node count and workload multiplier.
+# N_particle_base maps each method directory to its platform baselines.
+# A baseline is the number of particles per batch on one node at multiplier 1.
+# Only methods with a baseline for the selected platform run. Use local for
+# single-process runs. Dane uses CPUs and Tuolumne uses GPUs.
 #
-# method : str, optional
-#     Label for the method in performance plots (default: Numba).
+# Node counts double from 1 through 128 by default. Each workload multiplies
+# the baseline by the node count and by 1, 2, 4, 8, or 16.
+# Default walltimes in hours are 1.5, 3, 6, 12, and 24, respectively.
 #
-# comparison : str, optional
-#     Name used to group cases for comparison (default: the case name).
-#
-# N_node is the largest node count in the scaling study.
-# The study uses powers of two from one node through N_node, up to 128 nodes.
-# walltime maps each workload multiplier (1, 2, 4, 8, 16) to hours per job.
-# The same walltime applies at every node count for a given multiplier.
-# Calibrated values are provided as reference and default.
-#
-# Example
-# -------
-# N_particle_base: 30_000_000
-# N_node: 2
-# walltime: {1: 1.5, 2: 3.0, 4: 6.0, 8: 12.0, 16: 24.0}
-#
-# On two nodes, multiplier 4 runs 240 million particles per batch in a 6-hour job.
+# Optional case settings
+#     N_node: largest node count
+#     walltime: hours per workload multiplier
+#     comparison: group name for plots (defaults to the case name)
 #
 # =============================================================================
 
 kobayashi-detector:
-  method: Analog
-  N_particle_base: 30_000_000
-  # Explicit hours per workload multiplier, shared across node counts.
-  # Calibration: [platform, short commit tag, and date time]
-  N_node: 128
-  walltime:
-    1: 1.5
-    2: 3.0
-    4: 6.0
-    8: 12.0
-    16: 24.0
+  N_particle_base:
+    analog:
+      # Calibration: Dane, MC/DC v0.16.2, 2026-12-17 (placeholder)
+      dane: 30_000_000

@@ -2,9 +2,12 @@
 Supported compute platforms and their parameters for MC/DC VVP workflows.
 """
 
+# Set target to fix the execution mode for all suites on a platform.
+# Without it, --target selects the mode and defaults to CPU.
 PLATFORMS = {
     "dane": {
         "host": "dane",
+        "target": "cpu",
         "scheduler": "slurm",
         "submit": "sbatch",
         "launcher": "srun",
@@ -29,6 +32,7 @@ PLATFORMS = {
     },
     "tuolumne": {
         "host": "tuolumne",
+        "target": "gpu",
         "scheduler": "flux",
         "submit": "flux batch",
         "launcher": "flux run",

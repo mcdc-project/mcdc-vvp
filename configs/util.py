@@ -14,18 +14,27 @@ from configs.platform_config import PLATFORMS
 def parse_launch_args(parser):
     """Parse the suite options and resolve the requested hardware before submission."""
     parser.add_argument("--platform", choices=PLATFORMS)
-    parser.add_argument("--target", default="cpu", choices=TARGETS)
+    parser.add_argument(
+        "--target", choices=TARGETS, help="Must match the platform target when set."
+    )
     args = parser.parse_args()
-    return args, platform_resources(args.platform, args.target)
+    fixed_target = PLATFORMS[args.platform].get("target") if args.platform else "cpu"
+    if fixed_target and args.target and args.target != fixed_target:
+        parser.error(f"{args.platform or 'local'} requires --target {fixed_target}.")
+    resources = platform_resources(args.platform, args.target)
+    args.target = resources["target"]
+    return args, resources
 
 
-def platform_resources(platform_name, target="cpu"):
-    """Use every CPU core or every GPU on each requested node."""
+def platform_resources(platform_name, target=None):
+    """Resolve node resources for a new launch or a recorded output target."""
     platform_name = platform_name or "local"
     if platform_name == "local":
+        target = target or "cpu"
         cores, gpus = 1, 0
     else:
         platform = PLATFORMS[platform_name]
+        target = target or platform.get("target", "cpu")
         cores = platform["cpu_cores_per_node"]
         gpus = platform["gpus_per_node"] if target == "gpu" else 0
     if target == "gpu" and not gpus:

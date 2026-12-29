@@ -14,10 +14,10 @@ matplotlib.use("Agg")
 import numpy as np
 import yaml
 
-from util import performance_tasks, output_name, tally_score_paths
+from util import performance_tasks, output_directory, output_name, tally_score_paths
 from configs.constant import TARGETS
 from configs.util import platform_resources
-from performance.metrics import output_directories, maximum_relative_variance
+from performance.metrics import maximum_relative_variance
 from plotting import grouped_curves, performance_figures, scaling_summary
 
 # ======================================================================================
@@ -110,16 +110,12 @@ def main():
 def collect_records(suite_dir, tasks):
     """Match each configured workload to available platform and target files."""
     points = []
-    for case, settings, output_dir in output_directories(suite_dir, tasks):
-        platform = output_dir.name
-        baseline = settings["N_particle_base"]
-        if isinstance(baseline, dict) and platform not in baseline:
-            continue
-        for task in performance_tasks({case: settings}, platform=platform):
-            for target in TARGETS:
-                output_file = output_dir / f"{output_name(task, target)}.h5"
-                if output_file.is_file():
-                    points.append((task, target, output_file))
+    for task in performance_tasks(tasks):
+        output_dir = output_directory(suite_dir, task)
+        for target in TARGETS:
+            output_file = output_dir / f"{output_name(task, target)}.h5"
+            if output_file.is_file():
+                points.append((task, target, output_file))
 
     records = []
     for task, target, output_file in points:
