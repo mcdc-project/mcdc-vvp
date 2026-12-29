@@ -2,7 +2,6 @@
 
 import argparse
 import shlex
-import subprocess
 import sys
 from pathlib import Path
 
@@ -23,6 +22,7 @@ from configs.util import (
     get_batch_config,
     get_case_walltime,
     maestro_resources,
+    run_study,
 )
 from util import (
     NODE_COUNTS,
@@ -158,9 +158,6 @@ if not run_local:
 # Write and launch Maestro study
 # ======================================================================================
 
-with study_file.open("w") as stream:
-    yaml.dump(study, stream, sort_keys=False)
-
 # Study summary
 print(f"Platform : {platform_name}")
 print(f"Nodes    : 1 through {args.N_node_max} (powers of two)")
@@ -183,20 +180,6 @@ if not run_local:
 if not steps:
     raise SystemExit(0)
 
-subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
-
-# ======================================================================================
-# Store launch metadata
-# ======================================================================================
-
-# Save the effective configuration alongside the generated Maestro run.
-maestro_runs = sorted(
-    suite_dir.glob(f"maestro_run_{study_name}_*"),
-    key=lambda path: path.stat().st_mtime,
-)
-if not maestro_runs:
-    raise RuntimeError("Maestro did not create a maestro_run_* directory.")
-
 launch_config = {
     "platform": platform_name,
     "scheduler": scheduler,
@@ -207,8 +190,4 @@ launch_config = {
     "walltime": None if run_local else args.walltime,
     "task_walltimes": case_walltimes,
 }
-latest_run = maestro_runs[-1]
-with (latest_run / "launch_config.yaml").open("w") as stream:
-    yaml.dump(launch_config, stream, sort_keys=False)
-with (latest_run / "task.yaml").open("w") as stream:
-    yaml.dump(task_config, stream, sort_keys=False)
+run_study(study_file, study, launch_config, task_config)

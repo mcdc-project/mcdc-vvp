@@ -6,7 +6,7 @@ Validation suites compare MC/DC calculations with experimental measurements.
 
 - [SINBAD](sinbad/README.md) — Radiation shielding benchmarks.
 
-## Interpreting validation results
+## Interpreting results
 
-When calculations disagree with measurements, start with `model-notes.md` in the benchmark or case directory.
-The notes highlight differences from the experiment and reference models, explain key approximations, and flag uncertainties that may help explain the discrepancy.
+Use `model-notes.md` in the benchmark or case directory to interpret discrepancies.
+It highlights differences from the experiment and reference models, simplifying assumptions, and relevant uncertainties.

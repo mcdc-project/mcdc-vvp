@@ -13,7 +13,7 @@
 # A baseline is the number of particles per batch on one node at multiplier 1.
 # Only methods with a baseline for the selected platform run. Use local for
 # single-process runs. Dane uses CPUs and Tuolumne uses GPUs.
-# Placeholder counts are active and await calibration.
+# The calibrated baselines target about one hour on one node with 30 batches.
 #
 # Node counts double from 1 through 128 by default. Each workload multiplies
 # the baseline by the node count and by 1, 2, 4, 8, or 16.

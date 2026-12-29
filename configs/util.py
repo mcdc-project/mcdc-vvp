@@ -1,7 +1,10 @@
 """Read and resolve platform, user, and launch settings for VVP campaigns."""
 
 import math
+import subprocess
 from pathlib import Path
+
+import yaml
 
 from configs.constant import TARGETS
 from configs.platform_config import PLATFORMS
@@ -166,6 +169,28 @@ def allocation_metadata(case_nodes, ranks_per_node):
         "N_node": uniform,
         "N_process": uniform * ranks_per_node if uniform else None,
     }
+
+
+def run_study(study_file, study, launch_config, tasks):
+    """Submit a Maestro study and save its effective settings in the new run."""
+    suite_dir = study_file.parent
+    pattern = f"{study['description']['name']}_*"
+    with study_file.open("w") as stream:
+        yaml.safe_dump(study, stream, sort_keys=False)
+
+    previous = set(suite_dir.glob(pattern))
+    subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
+    runs = [p for p in suite_dir.glob(pattern) if p.is_dir() and p not in previous]
+    if len(runs) != 1:
+        raise RuntimeError(
+            f"Expected one new Maestro run in {suite_dir}, found {len(runs)}. "
+            "Check the submitted study before relaunching."
+        )
+
+    with (runs[0] / "launch_config.yaml").open("w") as stream:
+        yaml.safe_dump(launch_config, stream, sort_keys=False)
+    with (runs[0] / "task.yaml").open("w") as stream:
+        yaml.safe_dump(tasks, stream, sort_keys=False)
 
 
 # ======================================================================================

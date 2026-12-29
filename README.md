@@ -4,17 +4,19 @@
 
 MC/DC-VVP organizes and runs verification, validation, and performance campaigns for [MC/DC](https://github.com/mcdc-project/mcdc), orchestrated with [Maestro](https://github.com/LLNL/maestrowf).
 
-The MC/DC documentation describes the VVP suites and how to run campaigns or contribute new cases.
+See the [MC/DC VVP overview](https://mcdc.readthedocs.io/en/dev/project/vvp/index.html) for the role of each suite.
+Use the following guides to run a campaign.
 
-- [VVP overview and suites](https://mcdc.readthedocs.io/en/dev/project/vvp/index.html): verification, validation, performance, and their evidence.
-- [Operating campaigns](https://mcdc.readthedocs.io/en/dev/project/vvp/campaigns/index.html): setup, HPC execution, resuming, processing, cleanup, and publication.
-- [Contributing cases and suites](https://mcdc.readthedocs.io/en/dev/project/vvp/contributing.html).
+- [Verification](verification/README.md) compares calculations with analytical solutions and other codes.
+- [Validation](validation/README.md) compares calculations with experiments.
+- [Performance](performance/README.md) measures computational efficiency across workloads and node counts.
 
 ## Quick local example
 
 Without `--platform`, VVP runs each task locally in one CPU process.
 
-Start in this repository root with an MC/DC environment and the [campaign dependencies](https://mcdc.readthedocs.io/en/dev/project/vvp/campaigns/setup.html) installed.
+Start in this repository root with an active MC/DC environment.
+Install Maestro (`maestrowf`), PyYAML, NumPy, SciPy, h5py, and Matplotlib in that environment.
 
 On a fresh checkout, copy the launch and user configuration templates before editing your settings.
 
@@ -43,13 +45,13 @@ slab_absorbium:
   N_task: 3
 ```
 
-Launch the three sampling tasks:
+Launch the case at all three particle counts.
 
 ```bash
 python launch.py
 ```
 
-After the jobs finish, process and collect the results:
+After the study finishes, process and collect the results.
 
 ```bash
 python process.py

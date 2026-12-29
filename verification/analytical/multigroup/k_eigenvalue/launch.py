@@ -1,7 +1,6 @@
 """Build and launch the analytical k-eigenvalue verification study."""
 
 import argparse
-import subprocess
 import sys
 from pathlib import Path
 
@@ -26,6 +25,7 @@ from configs.util import (
     case_outputs_complete,
     get_case_walltime,
     maestro_resources,
+    run_study,
     allocation_metadata,
 )
 
@@ -152,25 +152,6 @@ if not run_local:
 # Write and launch Maestro study
 # ======================================================================================
 
-with study_file.open("w") as f:
-    yaml.dump(study, f, sort_keys=False)
-
-subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
-
-
-# ======================================================================================
-# Store launch metadata
-# ======================================================================================
-
-# Maestro creates timestamped run directories, so capture the newly generated launch.
-maestro_runs = sorted(
-    suite_dir.glob("maestro_run_*"),
-    key=lambda path: path.stat().st_mtime,
-)
-if not maestro_runs:
-    raise RuntimeError("Maestro did not create a maestro_run_* directory.")
-
-latest_run = maestro_runs[-1]
 launch_config = {
     "platform": platform_name,
     "scheduler": "local" if run_local else platform["scheduler"],
@@ -179,13 +160,7 @@ launch_config = {
     "walltime": None if run_local else args.walltime,
     "case_walltimes": case_walltimes,
 }
-
-# Snapshot the effective launch and task configuration with the generated run.
-with (latest_run / "launch_config.yaml").open("w") as f:
-    yaml.dump(launch_config, f, sort_keys=False)
-
-with (latest_run / "task.yaml").open("w") as f:
-    yaml.dump(tasks, f, sort_keys=False)
+run_study(study_file, study, launch_config, tasks)
 
 
 # ======================================================================================

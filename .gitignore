@@ -2,8 +2,10 @@
 /configs/launch_config.py
 /configs/user_config.py
 
-# Python caches
+# Python and compilation caches
 __pycache__/
+__numba_cache__/
+__harmonize_cache__/
 
 # Imported SINBAD data
 /validation/sinbad/cases/*/benchmark_data_reference.npz

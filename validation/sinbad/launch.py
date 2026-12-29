@@ -1,11 +1,8 @@
 """Build and launch the SINBAD validation study with Maestro."""
 
 import argparse
-import subprocess
 import sys
 from pathlib import Path
-
-import yaml
 
 # ======================================================================================
 # Shared configuration and suite imports
@@ -24,6 +21,7 @@ from configs.util import (
     existing_output,
     get_case_walltime,
     maestro_resources,
+    run_study,
     allocation_metadata,
 )
 from util import load_tasks, require_reference, case_directory, output_file
@@ -133,23 +131,6 @@ if not run_local:
 # Write and launch Maestro study
 # ======================================================================================
 
-with study_file.open("w") as file:
-    yaml.dump(study, file, sort_keys=False)
-
-subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
-
-
-# ======================================================================================
-# Store launch metadata
-# ======================================================================================
-
-maestro_runs = sorted(
-    suite_dir.glob("maestro_run_*"), key=lambda path: path.stat().st_mtime
-)
-if not maestro_runs:
-    raise RuntimeError("Maestro did not create a maestro_run_* directory.")
-
-latest_run = maestro_runs[-1]
 launch_config = {
     "platform": platform_name,
     "scheduler": "local" if run_local else platform["scheduler"],
@@ -158,11 +139,7 @@ launch_config = {
     "walltime": None if run_local else args.walltime,
     "case_walltimes": case_walltimes,
 }
-
-with (latest_run / "launch_config.yaml").open("w") as file:
-    yaml.dump(launch_config, file, sort_keys=False)
-with (latest_run / "task.yaml").open("w") as file:
-    yaml.dump(task_config, file, sort_keys=False)
+run_study(study_file, study, launch_config, task_config)
 
 
 # ======================================================================================

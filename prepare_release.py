@@ -25,22 +25,28 @@ if not figures:
 # Prepare flat release assets
 # ======================================================================================
 
+# Check all names before replacing a previous release. A copied campaign may
+# already contain figures named for upload in their original subdirectories.
+assets = {}
+for source in figures:
+    relative_path = source.relative_to(RESULTS_DIR)
+    prefix = "".join(f"{part}--" for part in relative_path.parent.parts)
+    asset_name = prefix + source.name.removeprefix(prefix)
+    if asset_name in assets:
+        raise FileExistsError(
+            f"Both {assets[asset_name]} and {source} map to {asset_name}"
+        )
+    assets[asset_name] = source
+
 if RELEASE_DIR.is_dir():
     shutil.rmtree(RELEASE_DIR)
 RELEASE_DIR.mkdir()
 
 total_size = 0
-for source in figures:
-    relative_path = source.relative_to(RESULTS_DIR)
-    asset_name = "--".join(relative_path.parts)
-    destination = RELEASE_DIR / asset_name
-
-    if destination.exists():
-        raise FileExistsError(f"Flattened asset name is not unique: {destination.name}")
-
-    shutil.copy2(source, destination)
-    total_size += destination.stat().st_size
-    print(f"{relative_path} -> {destination.name}")
+for asset_name, source in assets.items():
+    shutil.copy2(source, RELEASE_DIR / asset_name)
+    total_size += source.stat().st_size
+    print(f"{source.relative_to(RESULTS_DIR)} -> {asset_name}")
 
 
 # ======================================================================================
