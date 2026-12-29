@@ -1,9 +1,11 @@
 - **Primary references** — SINBAD experiment description and measured neutron leakage spectrum for the 60 cm silicon sphere.
 - **Secondary reference** — SINBAD’s MCNP model for geometry and isotope densities.
-- **Comparison range** — We use all complete experimental bins above 3 MeV (3.0288–20.25 MeV). Below about 3 MeV, room scattering and background subtraction are poorly characterized.
-- **D–T peak and time of flight (TOF)** — The experiment inferred neutron energy from TOF. The 55° detector’s resolution function is unavailable, so we follow the SINBAD evaluators and apply a −2 ns shift and Gaussian broadening (σ = 3.5 ns) to the calculated TOF spectrum. We reconstruct energy using relativistic neutron speeds and the 10.9745 m flight path to the detector center. Timing uncertainty can broaden the peak and place events above the 14.89 MeV source maximum.
-- **TOF uncertainty** — Neither code reports covariance between time bins. We propagate the time-bin standard errors assuming full positive correlation to bound the statistical uncertainty in each reconstructed energy bin. The bands exclude uncertainty in the timing correction.
-- **Pre-collimator** — We follow MCNP and use paraffin for the second layer. The experiment description specifies polyethylene.
-- **Silicon** — We treat the granular silicon as a homogeneous material and neglect trace impurities.
+- **Silicon** — We homogenize the granular silicon and neglect trace impurities.
 - **Vessel steel** — We follow MCNP and include manganese. The experiment description lists only iron, chromium and nickel.
+- **Pre-collimator** — We follow MCNP and use paraffin for the second layer. The experiment description specifies polyethylene.
 - **Source** — We replace MCNP’s circular emission spot on the target surface with an equal-area square spanning the target thickness.
+- **Detector response** — The 55° detector’s time-of-flight (TOF) resolution function is unavailable. Following the SINBAD evaluators, we shift the calculated TOF by −2 ns and apply Gaussian broadening (σ = 3.5 ns).
+- **D–T peak** — We reconstruct energy from TOF using relativistic neutron speeds and the 10.9745 m flight path to the detector center. The assumed timing resolution broadens the peak and can place events above the 14.89 MeV source maximum.
+- **Uncertainty bands** — Neither code reports covariance between time bins. We assume full positive correlation to bound the statistical uncertainty in each reconstructed energy bin. The bands exclude uncertainty in the timing correction.
+- **Comparison range** — We plot all complete bins above 3 MeV (3.0288–20.25 MeV) because room scattering and background subtraction are poorly characterized at lower energies.
+- **Summary statistics** — Each of the last three measurements (17.429–20.25 MeV) is consistent with zero within 2σ. We shade these bins and exclude them from both the geometric mean C/E and the RMS relative standard error.

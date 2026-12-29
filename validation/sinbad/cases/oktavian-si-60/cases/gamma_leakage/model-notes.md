@@ -1,7 +1,7 @@
 - **Primary references** — SINBAD experiment description and measured gamma leakage spectrum for the 60 cm silicon sphere.
 - **Secondary reference** — SINBAD’s MCNP model for geometry and isotope densities.
 - **Scope** — Only OpenMC calculates gamma leakage. The MC/DC model stops before transport because neutron-induced photon production is unavailable.
-- **Detector response** — We compare the calculated photon spectrum directly with the unfolded measurement. We omit the experimental pulse structure, timing cuts and NaI pulse-height response.
-- **Silicon** — We treat the granular silicon as a homogeneous material and neglect trace impurities.
+- **Silicon** — We homogenize the granular silicon and neglect trace impurities.
 - **Vessel steel** — We follow MCNP and include manganese. The experiment description lists only iron, chromium and nickel.
 - **Source** — We use the neutron case’s tabulated D–T energy–angle distribution and square emission spot. The MCNP gamma model uses a dedicated D–T source routine.
+- **Detector response** — We compare the calculated photon spectrum directly with the unfolded measurement. We omit the experimental pulse structure, timing cuts and NaI pulse-height response.

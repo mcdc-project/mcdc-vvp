@@ -81,11 +81,10 @@ def plot_leakage(
         gridspec_kw={"height_ratios": [2.2, 1.0]},
     )
     tof = label == "Neutron"
+    # The final three neutron measurements are each consistent with zero at 2σ.
+    n_summary = exp.size - 3 if tof else exp.size
     if tof:
         ax_spectrum.set_yscale("log")
-        # Leave room below the last step of the broadened high-energy tail.
-        ax_spectrum.use_sticky_edges = False
-        ax_ratio.use_sticky_edges = False
 
     ax_spectrum.stairs(
         exp,
@@ -123,15 +122,17 @@ def plot_leakage(
         half_width = t.ppf(0.975, batches - 1) * se / normalization
         ratio = calculated / exp
         positive = np.isfinite(ratio) & (ratio > 0.0)
-        if np.any(positive):
-            geometric_mean = np.exp(np.mean(np.log(ratio[positive])))
-            rms_relative_se = np.sqrt(np.mean((se[positive] / mean[positive]) ** 2))
-            max_log_ratio = np.max(np.abs(np.log2(ratio[positive])))
+        included = positive.copy()
+        included[n_summary:] = False
+        if np.any(included):
+            geometric_mean = np.exp(np.mean(np.log(ratio[included])))
+            rms_relative_se = np.sqrt(np.mean((se[included] / mean[included]) ** 2))
+            max_log_ratio = np.max(np.abs(np.log2(ratio[included])))
             ratio_exponent = max(ratio_exponent, int(np.ceil(max_log_ratio)))
 
             summary = f"{code} {geometric_mean:.3f} ({rms_relative_se:.2%})"
-            if not np.all(positive):
-                summary += f" [{positive.sum()}/{ratio.size} bins]"
+            if not np.all(included):
+                summary += f" [{included.sum()}/{ratio.size} bins]"
             summaries.append(summary)
         else:
             summaries.append(f"{code} no positive bins")
@@ -166,6 +167,15 @@ def plot_leakage(
     title = f"OKTAVIAN Si-60 — {label} leakage"
     if tof:
         title += " from TOF"
+        ax_spectrum.set_ylim(bottom=0.8 * exp[n_summary])
+        for ax in (ax_spectrum, ax_ratio):
+            ax.axvspan(
+                energy_edges[n_summary],
+                energy_edges[-1],
+                color="0.9",
+                zorder=0,
+                label="Excluded from summaries",
+            )
     ax_spectrum.set_title(title)
     ax_spectrum.legend(loc="best", fontsize="x-small")
 
@@ -176,13 +186,12 @@ def plot_leakage(
     ax_ratio.axhline(1.0, color="black", linewidth=0.85)
     ax_ratio.set_ylabel("C/E")
     ax_ratio.set_xlabel(f"{label} energy [MeV]")
+    ax_ratio.set_ylim(2.0**-ratio_exponent, 2.0**ratio_exponent)
     if not tof or ratio_exponent <= 4:
         ax_ratio.set_yscale("log", base=2)
-        ax_ratio.set_ylim(2.0**-ratio_exponent, 2.0**ratio_exponent)
         ax_ratio.set_yticks(2.0 ** np.arange(-ratio_exponent, ratio_exponent + 1))
         ax_ratio.yaxis.set_major_formatter(FormatStrFormatter("%g"))
     else:
-        # The broadened peak can have a very small high-energy tail.
         ax_ratio.set_yscale("log")
     ax_ratio.set_xlim(energy_edges[0], energy_edges[-1])
 
