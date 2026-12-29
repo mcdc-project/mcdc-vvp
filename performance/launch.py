@@ -46,11 +46,6 @@ parser.add_argument(
     help="Largest power-of-two node count to include.",
 )
 parser.add_argument(
-    "--dry_run",
-    action="store_true",
-    help="Write the platform-specific study file without submitting it.",
-)
-parser.add_argument(
     "--walltime",
     type=float,
     default=None,
@@ -86,7 +81,7 @@ resolve_task_resources(
     task_config, platform, args.N_node_max, default_nodes=NODE_COUNTS[-1]
 )
 if not run_local:
-    batch = get_batch_config(args.platform, dry_run=args.dry_run)
+    batch = get_batch_config(args.platform)
 
 # Expand the scaling study
 args.N_node_max = max(settings["N_node"] for settings in task_config.values())
@@ -160,7 +155,7 @@ if not run_local:
 with study_file.open("w") as stream:
     yaml.dump(study, stream, sort_keys=False)
 
-# Study summary and dry run
+# Study summary
 print(f"Platform : {platform_name}")
 print(f"Nodes    : 1 through {args.N_node_max} (powers of two)")
 print(f"Target   : {resources['target']}")
@@ -179,7 +174,7 @@ if not run_local:
     for task_name, walltime in case_walltimes.items():
         print(f"  {task_name}: {walltime}")
 
-if args.dry_run or not steps:
+if not steps:
     raise SystemExit(0)
 
 subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)

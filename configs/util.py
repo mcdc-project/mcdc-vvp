@@ -60,21 +60,17 @@ def resolve_task_resources(
         task["N_node"] = nodes
 
 
-def get_batch_config(platform_name, dry_run=False):
+def get_batch_config(platform_name):
     """Build the Maestro batch settings from the platform and user configuration."""
+    from configs.user_config import USER_CONFIG
+
     platform = PLATFORMS[platform_name]
-
-    # A dry run can preview the study without an account.
-    try:
-        from configs.user_config import USER_CONFIG
-    except ModuleNotFoundError as error:
-        if not dry_run or error.name != "configs.user_config":
-            raise
-        USER_CONFIG = {}
-
-    user = USER_CONFIG.get(platform_name, {})
-    account = user.get("account", "UNCONFIGURED") if dry_run else user["account"]
-    batch = {"type": platform["scheduler"], "host": platform["host"], "bank": account}
+    user = USER_CONFIG[platform_name]
+    batch = {
+        "type": platform["scheduler"],
+        "host": platform["host"],
+        "bank": user["account"],
+    }
     if user.get("queue") is not None:
         batch["queue"] = user["queue"]
     return batch

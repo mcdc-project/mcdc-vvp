@@ -107,5 +107,4 @@ simulation.settings.N_batch = 30
 simulation.technique.implicit_capture()
 
 # Run
-if __name__ == "__main__":
-    simulation.run()
+simulation.run()
