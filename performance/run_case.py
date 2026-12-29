@@ -3,6 +3,7 @@
 import argparse
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -85,7 +86,6 @@ command = [
     str(input_file),
     *mcdc_flags(args.target, caching=False),
     f"--N_particle={task['N_particle']}",
-    f"--output={output_dir / output}",
     "--no-progress_bar",
 ]
 print("=" * 80)
@@ -98,3 +98,6 @@ print(f"Working directory   : {work_dir}")
 print(f"Command             : {shlex.join(command)}")
 print("=" * 80)
 subprocess.run(command, cwd=work_dir, env=env, check=True)
+
+# MC/DC stores the output name in 32 characters. Move the file after the run.
+shutil.move(work_dir / "output.h5", output_dir / f"{output}.h5")
